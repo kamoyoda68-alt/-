@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TDR待ち時間ボード</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff8f4,#17131a);--card:light-dark(#ffffff,#221c26);--ink:light-dark(#2a1f2d,#f4ecf3);--sub:light-dark(#7a6a7d,#b5a7b8);--line:light-dark(#efe3e6,#332a37);--ac:#e2457a;--ac2:light-dark(#fde3ec,#4a2233)}
@@ -13,11 +12,15 @@ body.sea{--ac:#0f8c95;--ac2:light-dark(#d9f2f3,#173a3d)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip}
 header{background:var(--ac);color:#fff;padding:16px max(4vw,14px) 14px}
 h1{margin:0 0 10px;font-size:22px;font-weight:800;line-height:1.1}
+h1 small{font-size:12px;font-weight:500;opacity:.8;margin-left:6px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(255,255,255,.18);border-radius:14px;padding:4px}
 .tabs button{font:inherit;font-weight:800;border:0;border-radius:10px;min-height:44px;background:transparent;color:#fff;cursor:pointer}
 .tabs button[aria-pressed=true]{background:#fff;color:var(--ac)}
 .hours{margin-top:8px;font-size:14px;opacity:.95}
 main{padding:12px max(4vw,14px) 40px;max-width:760px;margin:0 auto}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.views button{font:inherit;font-weight:800;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--sub);cursor:pointer}
+.views button[aria-pressed=true]{background:var(--ac2);color:var(--ac);border-color:var(--ac)}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .sum div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
 .sum b{display:block;font-size:clamp(22px,7vw,30px);font-weight:800;line-height:1.1;color:var(--ac)}
@@ -37,20 +40,29 @@ main{padding:12px max(4vw,14px) 40px;max-width:760px;margin:0 auto}
 .wt.off{font-size:14px;color:var(--sub);font-weight:500}
 .meter{height:8px;border-radius:4px;background:var(--ac2);margin:8px 0 6px;overflow:hidden}
 .meter i{display:block;height:100%;border-radius:4px;background:var(--ac)}
+.spark{display:flex;align-items:center;gap:8px;margin:2px 0 6px}
+.spark svg{flex:1;height:34px;background:var(--ac2);border-radius:6px}
+.spark span{font-size:12px;color:var(--sub);white-space:nowrap}
 .tags{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
 .tag{border-radius:999px;padding:2px 10px;white-space:nowrap;border:1px solid var(--line)}
 .ok{background:#e3f6e8;color:#17663a;border-color:#bfe6cb}
 .ng{background:light-dark(#f1eef2,#2e2832);color:var(--sub)}
 .wait{background:#fff3d6;color:#8a5a00;border-color:#f3dc9f}
-.down{background:#fde2e2;color:#a12121;border-color:#f5c0c0}
 .msg{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:16px;color:var(--sub)}
+.hist{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.hist h3{margin:0 0 6px;font-size:16px}
+.hist table{width:100%;border-collapse:collapse;font-size:14px}
+.hist td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}
+.hist td:first-child{white-space:nowrap;color:var(--sub);width:4.5em}
+.hist td:nth-child(2){white-space:nowrap;font-weight:800;color:var(--ac);width:5.5em}
+.hist td:last-child{font-size:13px;color:var(--sub)}
 footer{font-size:12px;color:var(--sub);text-align:center;padding:10px}
 footer a{color:var(--sub)}
 </style>
 </head>
 <body>
 <header>
-  <h1>TDR待ち時間ボード</h1>
+  <h1>TDR待ち時間ボード<small>v2.0</small></h1>
   <div class="tabs">
     <button id="t-land" aria-pressed="true">ランド</button>
     <button id="t-sea" aria-pressed="false">シー</button>
@@ -58,50 +70,73 @@ footer a{color:var(--sub)}
   <div class="hours" id="hours">営業時間を取得中…</div>
 </header>
 <main>
-  <div class="sum">
-    <div><b id="s-avg">–</b><span>平均待ち(分)</span></div>
-    <div><b id="s-max">–</b><span id="s-maxn">最長(分)</span></div>
-    <div><b id="s-dpa">–</b><span>DPA販売中</span></div>
+  <div class="views">
+    <button id="v-now" aria-pressed="true">いまの状況</button>
+    <button id="v-dpa" aria-pressed="false">DPA売り切れ履歴</button>
   </div>
-  <div class="bar">
-    <select id="sort">
-      <option value="wait">待ち時間が長い順</option>
-      <option value="name">名前順</option>
-      <option value="dpa">DPA対象を先に</option>
-    </select>
-    <label><input type="checkbox" id="open"> 運営中のみ</label>
-    <button id="reload">更新</button>
-    <span class="upd" id="upd"></span>
-  </div>
-  <ul class="list" id="list"><li class="msg">読み込み中…</li></ul>
+  <section id="now">
+    <div class="sum">
+      <div><b id="s-avg">–</b><span>平均待ち(分)</span></div>
+      <div><b id="s-max">–</b><span id="s-maxn">最長(分)</span></div>
+      <div><b id="s-dpa">–</b><span>DPA販売中</span></div>
+    </div>
+    <div class="bar">
+      <select id="sort">
+        <option value="wait">待ち時間が長い順</option>
+        <option value="name">名前順</option>
+        <option value="dpa">DPA対象を先に</option>
+      </select>
+      <label><input type="checkbox" id="open"> 運営中のみ</label>
+      <button id="reload">更新</button>
+      <span class="upd" id="upd"></span>
+    </div>
+    <ul class="list" id="list"><li class="msg">読み込み中…</li></ul>
+  </section>
+  <section id="dpa" hidden><div class="msg">読み込み中…</div></section>
 </main>
-<footer>データ提供:<a href="https://themeparks.wiki" target="_blank" rel="noopener">ThemeParks.wiki</a>(非公式)。5分ごとに自動更新。正確な情報は公式アプリで確認してください。</footer>
+<footer>データ提供:<a href="https://themeparks.wiki" target="_blank" rel="noopener">ThemeParks.wiki</a>(非公式)。履歴は10分ごとの記録なので時刻は目安です。正確な情報は公式アプリで確認してください。</footer>
 <script>
 {
 const API='https://api.themeparks.wiki/v1/entity/';
 const PARKS={land:'3cc919f1-d16d-43e0-8c3f-1dd269bd1a42',sea:'67b290d5-3478-4f23-b601-2f8fb71ba803'};
 const JP=[
 ['Steamer Line (Mediterranean','トランジットスチーマーライン(メディテレーニアンハーバー発)'],['Steamer Line (Lost River','トランジットスチーマーライン(ロストリバーデルタ発)'],['Steamer Line (American','トランジットスチーマーライン(アメリカンウォーターフロント発・一周)'],['Railway (American','エレクトリックレールウェイ(アメリカンウォーターフロント発)'],['Railway (Port','エレクトリックレールウェイ(ポートディスカバリー発)'],['Miguel: from','ミゲルのグリーティング(13:30〜)'],['Miguel: until','ミゲルのグリーティング(〜13:00)'],["Mickey's House",'ミッキーの家とミート・ミッキー'],['Toon Park','トゥーンパーク'],['Leonardo','レオナルド・チャレンジ'],
-['Frozen Journey','アナとエルサのフローズンジャーニー'],['Rapunzel','ラプンツェルのランタンフェスティバル'],['Never Land','ピーターパンのネバーランドアドベンチャー'],['Tinker Bell','フェアリー・ティンカーベルのビジーバギー'],['Tower of Terror','タワー・オブ・テラー'],['Toy Story','トイ・ストーリー・マニア!'],['Soaring','ソアリン:ファンタスティック・フライト'],['Center of the Earth','センター・オブ・ジ・アース'],['20,000 Leagues','海底2万マイル'],['Indiana Jones','インディ・ジョーンズ・アドベンチャー'],['Raging Spirits','レイジングスピリッツ'],['Gondola','ヴェネツィアン・ゴンドラ'],['Sindbad','シンドバッド・ストーリーブック・ヴォヤッジ'],['Magic Lamp','マジックランプシアター'],['Jasmine','ジャスミンのフライングカーペット'],['Caravan Carousel','キャラバンカルーセル'],['Nemo','ニモ&フレンズ・シーライダー'],['Aquatopia','アクアトピア'],['Turtle Talk','タートル・トーク'],['Big City Vehicles','ビッグシティ・ヴィークル'],['Electric Railway','ディズニーシー・エレクトリックレールウェイ'],['Transit Steamer','ディズニーシー・トランジットスチーマーライン'],['Fortress','フォートレス・エクスプロレーション'],['Mermaid Lagoon Theater','マーメイドラグーンシアター'],['Jellyfish','ジャンピン・ジェリーフィッシュ'],['Blowfish','ブローフィッシュ・バルーンレース'],['Whirlpool','ワールプール'],['Scuttle','スカットルのスクーター'],['Flounder','フランダーのフライングフィッシュコースター'],["Ariel's Playground",'アリエルのプレイグラウンド'],
+['Frozen Journey','アナとエルサのフローズンジャーニー'],['Rapunzel','ラプンツェルのランタンフェスティバル'],['Never Land','ピーターパンのネバーランドアドベンチャー'],['Tinker Bell','フェアリー・ティンカーベルのビジーバギー'],['Tower of Terror','タワー・オブ・テラー'],['Toy Story','トイ・ストーリー・マニア!'],['Soaring','ソアリン:ファンタスティック・フライト'],['Center of the Earth','センター・オブ・ジ・アース'],['20,000 Leagues','海底2万マイル'],['Indiana Jones','インディ・ジョーンズ・アドベンチャー'],['Raging Spirits','レイジングスピリッツ'],['Gondola','ヴェネツィアン・ゴンドラ'],['Sindbad','シンドバッド・ストーリーブック・ヴォヤッジ'],['Magic Lamp','マジックランプシアター'],['Jasmine','ジャスミンのフライングカーペット'],['Caravan Carousel','キャラバンカルーセル'],['Nemo','ニモ&フレンズ・シーライダー'],['Aquatopia','アクアトピア'],['Turtle Talk','タートル・トーク'],['Big City Vehicles','ビッグシティ・ヴィークル'],['Fortress','フォートレス・エクスプロレーション'],['Mermaid Lagoon Theater','マーメイドラグーンシアター'],['Jellyfish','ジャンピン・ジェリーフィッシュ'],['Blowfish','ブローフィッシュ・バルーンレース'],['Whirlpool','ワールプール'],['Scuttle','スカットルのスクーター'],['Flounder','フランダーのフライングフィッシュコースター'],["Ariel's Playground",'アリエルのプレイグラウンド'],
 ['Beauty and the Beast','美女と野獣“魔法のものがたり”'],['Baymax','ベイマックスのハッピーライド'],['Monsters','モンスターズ・インク“ライド&ゴーシーク!”'],['Splash Mountain','スプラッシュ・マウンテン'],['Big Thunder','ビッグサンダー・マウンテン'],['Space Mountain','スペース・マウンテン'],['Haunted Mansion','ホーンテッドマンション'],['Pooh','プーさんのハニーハント'],['Buzz','バズ・ライトイヤーのアストロブラスター'],['Pirates','カリブの海賊'],['Small World','イッツ・ア・スモールワールド'],['Peter Pan','ピーターパン空の旅'],['Snow White','白雪姫と七人のこびと'],['Pinocchio','ピノキオの冒険旅行'],['Dumbo','空飛ぶダンボ'],['Fairy Tale Hall','シンデレラのフェアリーテイル・ホール'],['Castle Carrousel','キャッスルカルーセル'],['Alice','アリスのティーパーティー'],['PhilharMagic','ミッキーのフィルハーマジック'],['Roger Rabbit','ロジャーラビットのカートゥーンスピン'],['Minnie','ミニーの家'],['Gadget','ガジェットのゴーコースター'],['Goofy','グーフィーのペイント&プレイハウス'],['Chip','チップとデールのツリーハウス'],["Donald's Boat",'ドナルドのボート'],['Jungle Cruise','ジャングルクルーズ'],['Western River','ウエスタンリバー鉄道'],['Swiss Family','スイスファミリー・ツリーハウス'],['Tiki Room','魅惑のチキルーム'],['Country Bear','カントリーベア・シアター'],['Mark Twain','蒸気船マークトウェイン号'],['Tom Sawyer','トムソーヤ島いかだ'],['Beaver Brothers','ビーバーブラザーズのカヌー探険'],['Shootin','ウエスタンランド・シューティングギャラリー'],['Stitch','スティッチ・エンカウンター'],['Star Tours','スター・ツアーズ'],['Penny Arcade','ペニーアーケード'],['Omnibus','オムニバス']
 ];
-const jp=n=>{const l=n.toLowerCase();const h=JP.find(([k])=>l.includes(k.toLowerCase()));return h?h[1]:''};
+const jp=n=>{const l=String(n||'').toLowerCase();const h=JP.find(([k])=>l.includes(k.toLowerCase()));return h?h[1]:''};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hm=t=>{if(!t)return'';const d=new Date(t);return isNaN(d)?'':d.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'})};
-const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'});
+const jstDate=(off=0)=>new Date(Date.now()+9*3600e3-off*864e5).toISOString().slice(0,10);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
-let park=store.get('tdr-park','land'),data=[],timer;
+let RAW='';
+if(location.hostname.endsWith('.github.io')){const o=location.hostname.split('.')[0];const r=location.pathname.split('/')[1];if(r)RAW=`https://raw.githubusercontent.com/${o}/${r}/main/`}
+async function loadDay(park,date){
+  try{const r=await fetch(`${RAW}data/${park}/${date}.json?t=${Math.floor(Date.now()/300000)}`,{cache:'no-store'});return r.ok?await r.json():null}catch(e){return null}
+}
+let park=store.get('tdr-park','land'),view='now',data=[],today=null,timer;
 const ST={OPERATING:'運営中',DOWN:'一時休止',CLOSED:'案内終了',REFURBISHMENT:'休止中'};
 const PS={AVAILABLE:['販売中','ok'],TEMP_FULL:['一時売り切れ','wait'],FINISHED:['売り切れ/終了','ng']};
-function logSoldOut(items){
-  const key='tdr-dpa-'+today();const log=store.get(key,{});
-  const now=new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'});
-  for(const a of items){const p=a.queue?.PAID_RETURN_TIME;if(!p)continue;const r=log[a.id]||{};
-    if(p.state==='AVAILABLE'){r.seen=true;delete r.out}
-    else if(p.state==='FINISHED'&&r.seen&&!r.out)r.out=now;
-    log[a.id]=r}
-  store.set(key,log);return log}
+function dpaEvents(snaps,id){
+  let prev=null,first=null,out=null,cur=null;const re=[];
+  for(const s of snaps||[]){const st=s.d?.[id];if(st===undefined)continue;const av=st==='AVAILABLE';
+    if(first===null)first=av;
+    if(prev!==null){
+      if(prev&&!av){if(!out)out=s.t;else if(cur){cur[1]=s.t;re.push(cur);cur=null}}
+      else if(!prev&&av&&out)cur=[s.t,null];
+    }
+    prev=av}
+  if(cur)re.push(cur);
+  return{out,re,first,last:prev};
+}
+function spark(id){
+  const pts=(today?.snaps||[]).filter(s=>s.w?.[id]!==undefined).map(s=>{const[h,m]=s.t.split(':').map(Number);return[h*60+m,s.w[id]]});
+  if(pts.length<2)return'';
+  const mx=Math.max(60,...pts.map(p=>p[1]));const top=Math.max(...pts.map(p=>p[1]));
+  const p=pts.map(([t,w])=>`${((t-480)/840*300).toFixed(1)},${(38-w/mx*34).toFixed(1)}`).join(' ');
+  return `<div class="spark"><svg viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true"><polyline points="${p}" fill="none" stroke="var(--ac)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><span>今日の最大 ${esc(top)}分</span></div>`;
+}
 function render(){
   const list=$('list');const onlyOpen=$('open').checked;const sort=$('sort').value;
   let rows=data.filter(a=>a.entityType==='ATTRACTION');
@@ -117,31 +152,48 @@ function render(){
   const w=a=>a.status==='OPERATING'?(a.queue?.STANDBY?.waitTime??-1):-2;
   const nm=a=>jp(a.name)||a.name;
   rows.sort(sort==='name'?(a,b)=>nm(a).localeCompare(nm(b),'ja'):sort==='dpa'?(a,b)=>(!!b.queue?.PAID_RETURN_TIME-!!a.queue?.PAID_RETURN_TIME)||w(b)-w(a):(a,b)=>w(b)-w(a));
-  const log=logSoldOut(data);
   const top=Math.max(60,...waits);
   if(!rows.length){list.innerHTML='<li class="msg">表示できるアトラクションがありません(営業時間外の可能性があります)。</li>';return}
   list.innerHTML=rows.map(a=>{
     const j=jp(a.name);const sb=a.queue?.STANDBY?.waitTime;const op=a.status==='OPERATING';
     const wt=op&&Number.isFinite(sb)?`<div class="wt">${esc(sb)}<small>分</small></div>`:`<div class="wt off">${esc(ST[a.status]||a.status||'情報なし')}</div>`;
-    const tags=[];
-    if(a.status==='DOWN')tags.push('<span class="tag down">一時運営中止</span>');
-    const p=a.queue?.PAID_RETURN_TIME;
-    if(p){const [t,c]=PS[p.state]||[p.state,'ng'];
+    const tags=[];const p=a.queue?.PAID_RETURN_TIME;
+    if(p){const[t,c]=PS[p.state]||[p.state,'ng'];
       let s=`DPA ${esc(p.price?.formatted||'')} ${t}`;
       if(p.state==='AVAILABLE'&&p.returnStart)s+=` ${hm(p.returnStart)}〜${hm(p.returnEnd)}`;
-      const o=log[a.id]?.out;if(p.state==='FINISHED'&&o)s+=`(${esc(o)}頃)`;
+      const o=dpaEvents(today?.snaps,a.id).out;if(p.state!=='AVAILABLE'&&o)s+=`(${esc(o)}頃)`;
       tags.push(`<span class="tag ${c}">${s}</span>`)}
     const r=a.queue?.RETURN_TIME;
-    if(r){const [t,c]=PS[r.state]||[r.state,'ng'];let s=`パス ${t}`;if(r.state==='AVAILABLE'&&r.returnStart)s+=` ${hm(r.returnStart)}〜`;tags.push(`<span class="tag ${c}">${s}</span>`)}
+    if(r){const[t,c]=PS[r.state]||[r.state,'ng'];let s=`パス ${t}`;if(r.state==='AVAILABLE'&&r.returnStart)s+=` ${hm(r.returnStart)}〜`;tags.push(`<span class="tag ${c}">${s}</span>`)}
     const pct=op&&Number.isFinite(sb)?Math.min(100,sb/top*100):0;
-    return `<li class="row"><div class="top"><div class="nm">${esc(j||a.name)}${j?`<span class="en">${esc(a.name)}</span>`:''}</div>${wt}</div><div class="meter"><i style="width:${pct}%"></i></div>${tags.length?`<div class="tags">${tags.join('')}</div>`:''}</li>`}).join('');
+    return `<li class="row"><div class="top"><div class="nm">${esc(j||a.name)}${j?`<span class="en">${esc(a.name)}</span>`:''}</div>${wt}</div><div class="meter"><i style="width:${pct}%"></i></div>${spark(a.id)}${tags.length?`<div class="tags">${tags.join('')}</div>`:''}</li>`}).join('');
+}
+async function renderDpa(){
+  const box=$('dpa');box.innerHTML='<div class="msg">読み込み中…</div>';
+  const dates=[0,1,2,3,4,5,6].map(jstDate);
+  const days=(await Promise.all(dates.map(d=>loadDay(park,d)))).map((d,i)=>({date:dates[i],day:d}));
+  const names={};const ids=new Set();
+  for(const{day}of days){if(!day)continue;Object.assign(names,day.names);for(const s of day.snaps)for(const id in s.d)ids.add(id)}
+  if(!ids.size){box.innerHTML='<div class="msg">まだ記録がありません。自動記録が始まると、ここに直近7日のDPA売り切れ時刻が出ます。</div>';return}
+  const wd=['日','月','火','水','木','金','土'];
+  const label=d=>{const x=new Date(d+'T00:00:00+09:00');return `${x.getMonth()+1}/${x.getDate()}(${wd[x.getDay()]})`};
+  box.innerHTML=[...ids].map(id=>{
+    const n=jp(names[id])||names[id]||id;
+    const trs=days.map(({date,day})=>{
+      if(!day)return `<tr><td>${label(date)}</td><td>–</td><td>記録なし</td></tr>`;
+      const e=dpaEvents(day.snaps,id);
+      if(e.first===null)return `<tr><td>${label(date)}</td><td>–</td><td>記録なし</td></tr>`;
+      const out=e.out?esc(e.out)+'頃':e.first?'売り切れなし':'記録開始時点で売り切れ';
+      const re=e.re.map(([a,b])=>esc(a)+'〜'+(b?esc(b):'販売中')).join(' / ');
+      return `<tr><td>${label(date)}</td><td>${out}</td><td>${re?'再販 '+re:''}</td></tr>`}).join('');
+    return `<div class="hist"><h3>${esc(n)}</h3><table>${trs}</table></div>`}).join('');
 }
 async function load(){
   clearTimeout(timer);$('upd').textContent='更新中…';
   try{
-    const r=await fetch(API+PARKS[park]+'/live',{cache:'no-store'});
+    const[r,h]=await Promise.all([fetch(API+PARKS[park]+'/live',{cache:'no-store'}),loadDay(park,jstDate())]);
     if(!r.ok)throw new Error('HTTP '+r.status);
-    const j=await r.json();data=j.liveData||[];render();
+    today=h;const j=await r.json();data=j.liveData||[];render();
     $('upd').textContent=new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})+' 更新';
   }catch(e){
     $('list').innerHTML=`<li class="msg">データを取得できませんでした(${esc(e.message)})。通信状況を確認して「更新」を押してください。</li>`;
@@ -153,15 +205,19 @@ async function load(){
 async function loadHours(){
   try{
     const r=await fetch(API+PARKS[park]+'/schedule');const j=await r.json();
-    const d=today();const s=(j.schedule||[]).filter(x=>x.date===d&&x.type==='OPERATING')[0];
+    const d=jstDate();const s=(j.schedule||[]).filter(x=>x.date===d&&x.type==='OPERATING')[0];
     $('hours').textContent=s?`本日の営業時間 ${hm(s.openingTime)}〜${hm(s.closingTime)}`:'本日の営業時間:情報なし';
   }catch(e){$('hours').textContent='営業時間を取得できませんでした'}
 }
+function setView(v){view=v;$('v-now').setAttribute('aria-pressed',v==='now');$('v-dpa').setAttribute('aria-pressed',v==='dpa');
+  $('now').hidden=v!=='now';$('dpa').hidden=v!=='dpa';if(v==='dpa')renderDpa()}
 function setPark(p){park=p;store.set('tdr-park',p);document.body.classList.toggle('sea',p==='sea');
   $('t-land').setAttribute('aria-pressed',p==='land');$('t-sea').setAttribute('aria-pressed',p==='sea');
-  $('list').innerHTML='<li class="msg">読み込み中…</li>';load()}
+  $('list').innerHTML='<li class="msg">読み込み中…</li>';load();if(view==='dpa')renderDpa()}
 $('t-land').addEventListener('click',()=>setPark('land'));
 $('t-sea').addEventListener('click',()=>setPark('sea'));
+$('v-now').addEventListener('click',()=>setView('now'));
+$('v-dpa').addEventListener('click',()=>setView('dpa'));
 $('reload').addEventListener('click',load);
 $('sort').addEventListener('change',()=>{store.set('tdr-sort',$('sort').value);render()});
 $('open').addEventListener('change',()=>{store.set('tdr-open',$('open').checked);render()});
